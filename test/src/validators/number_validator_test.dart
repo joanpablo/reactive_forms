@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:reactive_forms/reactive_forms.dart';
-import 'package:reactive_forms/src/validators/number_validator_error.dart';
 
 void main() {
   group('Number Validator Tests', () {
@@ -215,5 +214,31 @@ void main() {
 
       expect(control.valid, true);
     });
+
+    test('FormControl valid if value is empty string and null is allowed', () {
+      final control = FormControl<String>(
+        value: '',
+        validators: [Validators.number(allowNull: true)],
+      );
+
+      expect(control.valid, true);
+      expect(control.hasError(ValidationMessage.number), false);
+    });
+
+    test(
+      'FormControl invalid if value is empty string and null is not allowed',
+      () {
+        final control = FormControl<String>(
+          value: '',
+          validators: [Validators.number()],
+        );
+
+        expect(control.valid, false);
+        expect(
+          control.errors[ValidationMessage.number],
+          NumberValidatorError.invalidNumber,
+        );
+      },
+    );
   });
 }

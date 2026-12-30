@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import 'package:reactive_forms/reactive_forms.dart';
-import 'package:reactive_forms/src/validators/number_validator_error.dart';
 
 /// A validator that checks if a control's value represents a valid number.
 ///
@@ -74,7 +73,7 @@ class NumberValidator extends Validator<dynamic> {
   @override
   Map<String, dynamic>? validate(AbstractControl<dynamic> control) {
     // Skip validation if null value is allowed
-    if (allowNull && control.value == null) {
+    if (allowNull && _isControlNullOrEmptyString(control)) {
       return null;
     }
 
@@ -140,5 +139,13 @@ class NumberValidator extends Validator<dynamic> {
 
     // Check if the decimal part length is within the allowed limit
     return parts[1].length <= allowedDecimals;
+  }
+
+  static bool _isControlNullOrEmptyString(AbstractControl<dynamic> control) {
+    final value = control.value;
+    if (value == null) {
+      return true;
+    }
+    return value is String && value.isEmpty;
   }
 }
