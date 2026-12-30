@@ -106,8 +106,8 @@ void main() {
                 formControlName: 'requiredField',
                 showErrors: (_) => true,
                 validationMessages: {
-                  ValidationMessage.maxLength:
-                      (_) => ValidationMessage.maxLength,
+                  ValidationMessage.maxLength: (_) =>
+                      ValidationMessage.maxLength,
                 },
               ),
             ),

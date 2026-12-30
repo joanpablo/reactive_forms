@@ -91,13 +91,12 @@ class ReactiveSwitch extends ReactiveFocusableFormField<bool, bool> {
              focusNode: field.focusNode,
              padding: padding,
              trackOutlineWidth: trackOutlineWidth,
-             onChanged:
-                 field.control.enabled
-                     ? (value) {
-                       field.didChange(value);
-                       onChanged?.call(field.control);
-                     }
-                     : null,
+             onChanged: field.control.enabled
+                 ? (value) {
+                     field.didChange(value);
+                     onChanged?.call(field.control);
+                   }
+                 : null,
            );
          },
        );
@@ -183,13 +182,12 @@ class ReactiveSwitch extends ReactiveFocusableFormField<bool, bool> {
              applyCupertinoTheme: applyCupertinoTheme,
              onFocusChange: onFocusChange,
              focusNode: field.focusNode,
-             onChanged:
-                 field.control.enabled
-                     ? (value) {
-                       field.didChange(value);
-                       onChanged?.call(field.control);
-                     }
-                     : null,
+             onChanged: field.control.enabled
+                 ? (value) {
+                     field.didChange(value);
+                     onChanged?.call(field.control);
+                   }
+                 : null,
            );
          },
        );

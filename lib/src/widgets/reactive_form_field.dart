@@ -10,8 +10,9 @@ import 'package:reactive_forms/reactive_forms.dart';
 /// Signature for building the widget representing the form field.
 ///
 /// Used by [FormField.builder].
-typedef ReactiveFormFieldBuilder<T, K> =
-    Widget Function(ReactiveFormFieldState<T, K> field);
+typedef ReactiveFormFieldBuilder<T, K> = Widget Function(
+  ReactiveFormFieldState<T, K> field,
+);
 
 /// Signature for customize when to show errors in a widget.
 typedef ShowErrorsFunction<T> = bool Function(FormControl<T> control);

@@ -16,10 +16,9 @@ class ReactiveFormArrayTestingWidget extends StatelessWidget {
             formArrayName: 'array',
             builder: (context, array, child) {
               return Column(
-                children:
-                    array.value!
-                        .map((value) => Text(value.toString()))
-                        .toList(),
+                children: array.value!
+                    .map((value) => Text(value.toString()))
+                    .toList(),
               );
             },
           ),

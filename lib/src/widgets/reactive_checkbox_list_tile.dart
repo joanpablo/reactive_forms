@@ -93,13 +93,12 @@ class ReactiveCheckboxListTile extends ReactiveFocusableFormField<bool, bool> {
              checkboxShape: checkboxShape,
              side: side,
              enabled: field.control.enabled,
-             onChanged:
-                 field.control.enabled
-                     ? (value) {
-                       field.didChange(value);
-                       onChanged?.call(field.control);
-                     }
-                     : null,
+             onChanged: field.control.enabled
+                 ? (value) {
+                     field.didChange(value);
+                     onChanged?.call(field.control);
+                   }
+                 : null,
            );
          },
        );

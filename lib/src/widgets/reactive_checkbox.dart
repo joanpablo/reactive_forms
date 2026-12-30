@@ -65,13 +65,12 @@ class ReactiveCheckbox extends ReactiveFocusableFormField<bool, bool> {
              shape: shape,
              side: side,
              isError: field.errorText != null,
-             onChanged:
-                 field.control.enabled
-                     ? (value) {
-                       field.didChange(value);
-                       onChanged?.call(field.control);
-                     }
-                     : null,
+             onChanged: field.control.enabled
+                 ? (value) {
+                     field.didChange(value);
+                     onChanged?.call(field.control);
+                   }
+                 : null,
              semanticLabel: semanticLabel,
            );
          },

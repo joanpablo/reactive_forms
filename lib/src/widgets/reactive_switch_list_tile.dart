@@ -104,13 +104,12 @@ class ReactiveSwitchListTile extends ReactiveFocusableFormField<bool, bool> {
              visualDensity: visualDensity,
              enableFeedback: enableFeedback,
              focusNode: field.focusNode,
-             onChanged:
-                 field.control.enabled
-                     ? (value) {
-                       field.didChange(value);
-                       onChanged?.call(field.control);
-                     }
-                     : null,
+             onChanged: field.control.enabled
+                 ? (value) {
+                     field.didChange(value);
+                     onChanged?.call(field.control);
+                   }
+                 : null,
            );
          },
        );
@@ -211,13 +210,12 @@ class ReactiveSwitchListTile extends ReactiveFocusableFormField<bool, bool> {
              tileColor: tileColor,
              title: title,
              visualDensity: visualDensity,
-             onChanged:
-                 field.control.enabled
-                     ? (value) {
-                       field.didChange(value);
-                       onChanged?.call(field.control);
-                     }
-                     : null,
+             onChanged: field.control.enabled
+                 ? (value) {
+                     field.didChange(value);
+                     onChanged?.call(field.control);
+                   }
+                 : null,
            );
          },
        );

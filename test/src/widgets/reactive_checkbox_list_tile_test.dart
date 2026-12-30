@@ -377,12 +377,11 @@ void main() {
       );
 
       // When: user change switch value
-      final widget =
-          tester
-              .widgetList<Checkbox>(find.byType(Checkbox))
-              .map((widget) => widget)
-              .toList()
-              .first;
+      final widget = tester
+          .widgetList<Checkbox>(find.byType(Checkbox))
+          .map((widget) => widget)
+          .toList()
+          .first;
       widget.onChanged!(true);
 
       // Then: onChanged callback is called
