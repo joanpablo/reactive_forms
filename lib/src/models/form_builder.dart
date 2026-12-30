@@ -2,7 +2,7 @@
 // Use of this source code is governed by the MIT license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' show TimeOfDay;
 import 'package:reactive_forms/reactive_forms.dart';
 
 /// Creates an [AbstractControl] from a user-specified configuration.
@@ -244,9 +244,9 @@ class FormBuilder {
     } else if (value is double) {
       return FormControl<double>(value: value, validators: validators);
     } else if (value is DateTime) {
-      return FormControl<DateTime>(value: value);
+      return FormControl<DateTime>(value: value, validators: validators);
     } else if (value is TimeOfDay) {
-      return FormControl<TimeOfDay>(value: value);
+      return FormControl<TimeOfDay>(value: value, validators: validators);
     }
 
     return FormControl<dynamic>(value: value, validators: validators);
