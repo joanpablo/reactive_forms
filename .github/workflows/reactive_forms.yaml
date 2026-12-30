@@ -75,21 +75,15 @@ jobs:
     needs: [test, analyze, format, publish-warnings]
     name: Deploy package
     runs-on: ubuntu-latest
-
+    permissions:
+      id-token: write
+      contents: read
     steps:
-    - name: Configure enviroment
-      uses: actions/checkout@v4
-    - name: Download flutter
-      uses: subosito/flutter-action@v2
-      with:
-        flutter-version: "3.29.0"
-        channel: "stable"
-    - name: Setup pub credentials
-      shell: bash
-      env:
-        PUB_DEV_PUBLISH_ACCESS_TOKEN: ${{ secrets.PUB_DEV_PUBLISH_ACCESS_TOKEN }}
-        PUB_DEV_PUBLISH_REFRESH_TOKEN: ${{ secrets.PUB_DEV_PUBLISH_REFRESH_TOKEN }}
-      run: |
-        sh ./tool/pub_login.sh
-    - name: Publish package
-      run: dart pub publish -v -f
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.0"
+          channel: "stable"
+      - run: flutter pub get
+      - name: Publish package
+        run: dart pub publish -v -f
