@@ -37,7 +37,8 @@ class ReactiveSwitch extends ReactiveFocusableFormField<bool, bool> {
     super.formControlName,
     super.formControl,
     super.focusNode,
-    Color? activeColor,
+    @Deprecated('Use activeThumbColor instead.') Color? activeColor,
+    Color? activeThumbColor,
     Color? activeTrackColor,
     Color? inactiveThumbColor,
     Color? inactiveTrackColor,
@@ -65,7 +66,8 @@ class ReactiveSwitch extends ReactiveFocusableFormField<bool, bool> {
          builder: (field) {
            return Switch(
              value: field.value ?? false,
-             activeColor: activeColor,
+             // ignore: deprecated_member_use_from_same_package
+             activeThumbColor: activeThumbColor ?? activeColor,
              trackOutlineColor: trackOutlineColor,
              thumbIcon: thumbIcon,
              onFocusChange: onFocusChange,
@@ -125,7 +127,8 @@ class ReactiveSwitch extends ReactiveFocusableFormField<bool, bool> {
     super.formControlName,
     super.formControl,
     super.focusNode,
-    Color? activeColor,
+    @Deprecated('Use activeThumbColor instead.') Color? activeColor,
+    Color? activeThumbColor,
     Color? activeTrackColor,
     Color? inactiveThumbColor,
     Color? inactiveTrackColor,
@@ -154,7 +157,8 @@ class ReactiveSwitch extends ReactiveFocusableFormField<bool, bool> {
          builder: (field) {
            return Switch.adaptive(
              value: field.value ?? false,
-             activeColor: activeColor,
+             // ignore: deprecated_member_use_from_same_package
+             activeThumbColor: activeThumbColor ?? activeColor,
              activeTrackColor: activeTrackColor,
              inactiveThumbColor: inactiveThumbColor,
              inactiveTrackColor: inactiveTrackColor,

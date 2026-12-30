@@ -69,13 +69,12 @@ class ReactiveFormField<ModelDataType, ViewDataType> extends StatefulWidget {
     this.showErrors,
     this.validationMessages,
     this.focusNode,
-    required ReactiveFormFieldBuilder<ModelDataType, ViewDataType> builder,
+    required this._builder,
   }) : assert(
          (formControlName != null && formControl == null) ||
              (formControlName == null && formControl != null),
          'Must provide a formControlName or a formControl, but not both at the same time.',
-       ),
-       _builder = builder;
+       );
 
   @override
   ReactiveFormFieldState<ModelDataType, ViewDataType> createState() =>
