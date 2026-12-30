@@ -5,9 +5,7 @@ void main() {
   group('Required Validator Tests', () {
     test('FormControl is invalid if value is null', () {
       // Given: a control with null value
-      final control = FormControl<String>(
-        validators: [Validators.required],
-      );
+      final control = FormControl<String>(validators: [Validators.required]);
 
       // Expect: control is invalid
       expect(control.invalid, true);
@@ -146,9 +144,7 @@ void main() {
 
     test('FormControl becomes valid when value changes from null', () {
       // Given: an invalid control
-      final control = FormControl<String>(
-        validators: [Validators.required],
-      );
+      final control = FormControl<String>(validators: [Validators.required]);
 
       // When: value is set
       control.value = 'Hello';
