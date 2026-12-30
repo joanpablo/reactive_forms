@@ -2,7 +2,7 @@
 // Use of this source code is governed by the MIT license that can be
 // found in the LICENSE file.
 
-import 'package:flutter/material.dart' show TimeOfDay;
+import 'package:material_ui/material_ui.dart' show TimeOfDay;
 import 'package:reactive_forms/reactive_forms.dart';
 
 /// Creates an [AbstractControl] from a user-specified configuration.
@@ -106,10 +106,9 @@ class FormBuilder {
             );
           }
 
-          final effectiveValidators =
-              validators
-                  .map<Validator<dynamic>>((v) => v! as Validator<dynamic>)
-                  .toList();
+          final effectiveValidators = validators
+              .map<Validator<dynamic>>((v) => v! as Validator<dynamic>)
+              .toList();
 
           return MapEntry(key, _control(defaultValue, effectiveValidators));
         }

@@ -69,10 +69,9 @@ abstract class AbstractControl<T> {
     /// future major version.
     int asyncValidatorsDebounceTime = 250,
     bool disabled = false,
-    bool touched = false,
+    this._touched = false,
   }) : assert(asyncValidatorsDebounceTime >= 0),
        _asyncValidatorsDebounceTime = asyncValidatorsDebounceTime,
-       _touched = touched,
        _initialDisabled = disabled,
        _status = disabled ? ControlStatus.disabled : ControlStatus.valid {
     setValidators(validators);
@@ -458,7 +457,7 @@ abstract class AbstractControl<T> {
     _status = ControlStatus.pending;
 
     if (emitEvent) {
-      this._statusChanges.add(_status);
+      _statusChanges.add(_status);
     }
 
     if (updateParent) {
@@ -661,8 +660,9 @@ abstract class AbstractControl<T> {
   }
 
   void _setInitialStatus() {
-    _status =
-        allControlsDisabled() ? ControlStatus.disabled : ControlStatus.valid;
+    _status = allControlsDisabled()
+        ? ControlStatus.disabled
+        : ControlStatus.valid;
   }
 
   void _updateAncestors(bool updateParent) {
@@ -1832,14 +1832,13 @@ class FormArray<T> extends FormControlCollection<List<T?>> {
   ///
   /// Retrieves all values regardless of disabled status.
   @override
-  List<T?> get rawValue =>
-      _controls.map<T?>((control) {
-        if (control is FormControlCollection<T?>) {
-          return (control as FormControlCollection<T?>).rawValue;
-        }
+  List<T?> get rawValue => _controls.map<T?>((control) {
+    if (control is FormControlCollection<T?>) {
+      return (control as FormControlCollection<T?>).rawValue;
+    }
 
-        return control.value;
-      }).toList();
+    return control.value;
+  }).toList();
 
   /// Sets the value of the [FormArray].
   ///
@@ -2229,14 +2228,13 @@ class FormArray<T> extends FormControlCollection<List<T?>> {
     }
 
     if (value != null && value.length > _controls.length) {
-      final newControls =
-          value
-              .toList()
-              .asMap()
-              .entries
-              .where((entry) => entry.key >= _controls.length)
-              .map((entry) => FormControl<T>(value: entry.value))
-              .toList();
+      final newControls = value
+          .toList()
+          .asMap()
+          .entries
+          .where((entry) => entry.key >= _controls.length)
+          .map((entry) => FormControl<T>(value: entry.value))
+          .toList();
 
       addAll(newControls, updateParent: updateParent, emitEvent: emitEvent);
     } else {
