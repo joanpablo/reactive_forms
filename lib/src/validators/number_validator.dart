@@ -3,7 +3,6 @@
 // found in the LICENSE file.
 
 import 'package:reactive_forms/reactive_forms.dart';
-import 'package:reactive_forms/src/validators/number_validator_error.dart';
 
 /// A validator that checks if a control's value represents a valid number.
 ///
@@ -43,7 +42,7 @@ import 'package:reactive_forms/src/validators/number_validator_error.dart';
 /// ```
 class NumberValidator extends Validator<dynamic> {
   /// The regex expression of a numeric string value.
-  static final RegExp notNumbersRegex = RegExp(r'[^0-9.,]');
+  static final RegExp notNumbersRegex = RegExp(r'[^0-9.]');
 
   /// The allowed number of decimal places in the validated string.
   ///
@@ -78,7 +77,7 @@ class NumberValidator extends Validator<dynamic> {
       return null;
     }
 
-    if (_isControlNullOrEmptyString(control)) {
+    if (control.value == null) {
       return <String, dynamic>{
         ValidationMessage.number: NumberValidatorError.nullValue,
       };
@@ -125,11 +124,10 @@ class NumberValidator extends Validator<dynamic> {
   }
 
   bool _validateNumberDecimals(int allowedDecimals, String numberString) {
-    final deLocalizedNumberString = numberString.replaceAll(',', '.');
     // Split the number string at the decimal point
-    final parts = deLocalizedNumberString.split('.');
+    final parts = numberString.split('.');
 
-    if (parts.length > 2 || deLocalizedNumberString == '.' || deLocalizedNumberString.endsWith('.')) {
+    if (parts.length > 2 || numberString == '.' || numberString.endsWith('.')) {
       // More than one decimal point, invalid format
       return false;
     }
@@ -143,7 +141,11 @@ class NumberValidator extends Validator<dynamic> {
     return parts[1].length <= allowedDecimals;
   }
 
-  static bool _isControlNullOrEmptyString(AbstractControl<dynamic> control) =>
-      control.value == null ||
-      (control.value is String && (control.value as String).isEmpty);
+  static bool _isControlNullOrEmptyString(AbstractControl<dynamic> control) {
+    final value = control.value;
+    if (value == null) {
+      return true;
+    }
+    return value is String && value.isEmpty;
+  }
 }
