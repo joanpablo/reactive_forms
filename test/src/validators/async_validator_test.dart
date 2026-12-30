@@ -328,8 +328,10 @@ void main() {
           final control = FormControl<String>(
             asyncValidators: [
               Validators.delegateAsync(
-                (control) =>
-                    Future.delayed(const Duration(milliseconds: 100), () => null),
+                (control) => Future.delayed(
+                  const Duration(milliseconds: 100),
+                  () => null,
+                ),
               ),
             ],
           );
@@ -379,8 +381,10 @@ void main() {
           final control = FormControl<String>(
             asyncValidators: [
               Validators.delegateAsync(
-                (control) =>
-                    Future.delayed(const Duration(milliseconds: 100), () => null),
+                (control) => Future.delayed(
+                  const Duration(milliseconds: 100),
+                  () => null,
+                ),
                 debounceTime: 500,
               ),
             ],
@@ -471,8 +475,10 @@ void main() {
           final control = FormControl<String>(
             asyncValidators: [
               Validators.delegateAsync(
-                (control) =>
-                    Future.delayed(const Duration(milliseconds: 100), () => null),
+                (control) => Future.delayed(
+                  const Duration(milliseconds: 100),
+                  () => null,
+                ),
               ),
             ],
           );
@@ -481,8 +487,7 @@ void main() {
           expect(
             async.pendingTimers,
             isNotEmpty,
-            reason:
-                'A debounce timer should be scheduled after a value change',
+            reason: 'A debounce timer should be scheduled after a value change',
           );
 
           control.dispose();
