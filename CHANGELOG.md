@@ -1,3 +1,24 @@
+# 19.0.0
+
+## Breaking Changes
+
+- Migrated Material widget wrappers to Flutter's standalone `material_ui` (`^1.0.0`) package (#506, #507).
+  - Minimum requirements bumped to Dart `^3.13.0` and Flutter `>=3.47.0`.
+  - Core form widgets remain on `package:flutter/widgets.dart`.
+  - Projects still on Flutter `< 3.47.0` or `package:flutter/material.dart` should stay on `^18.2.3`.
+- Converted `NumberValidatorError` from a static class of `String` constants to an `enum` and exported it from `package:reactive_forms/reactive_forms.dart` (#489).
+- Updated `Validators.required` (`RequiredValidator`) to also treat empty `Map` and `Iterable` (`List`, `Set`) values as invalid (#460).
+
+## Fixes
+
+- Updated `Validators.number(allowNull: true)` to treat empty string `''` as valid for optional text controls (#489).
+
+## Enhances
+
+- Migrated `ReactiveRadio` and `ReactiveRadioListTile` to `RadioGroup` for Flutter 3.35+ compatibility.
+- Migrated `ReactiveDropdownField` from deprecated `value` to `initialValue`.
+- Added `activeThumbColor` (and deprecated `activeColor`) on `ReactiveSwitch` and `ReactiveSwitchListTile`.
+
 # 18.2.3
 
 ## Fixes

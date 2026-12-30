@@ -64,8 +64,10 @@ samples, guidance on mobile development, and a full API reference.
 
 ## Minimum Requirements
 
-- Dart SDK: ^3.7.0
-- Flutter: ">=3.29.0"
+- Dart SDK: ^3.13.0
+- Flutter: ">=3.47.0"
+
+> For using **Reactive Forms** in projects below Flutter 3.47.0 or still importing `package:flutter/material.dart` (instead of the standalone `material_ui` package), please use version `^18.2.3` of **Reactive Forms**.
 
 > For using **Reactive Forms** in projects below Flutter 2.8.0, please use version <= 10.7.0 of
 > **Reactive Forms**.
@@ -88,7 +90,7 @@ dependencies:
   flutter:
     sdk: flutter
 
-  reactive_forms: ^18.2.2
+  reactive_forms: ^19.0.0
 ```
 
 Then, run the command `flutter packages get` in the console.
