@@ -1,3 +1,15 @@
+# 18.2.3
+
+## Fixes
+
+- Fix orphan subscription race in async validators causing `StateError` on dispose and stale errors overwriting newer results (#504, #505).
+- Cancel pending async validation debounce timer in `AbstractControl.dispose()` (#505).
+- Fix `FormBuilder.group` dropping validators for `DateTime` and `TimeOfDay` controls when using array syntax (#428, #503).
+
+## Enhances
+
+- Limit `package:flutter/material.dart` imports to Material widget wrappers; core form widgets now import `package:flutter/widgets.dart` (#508).
+
 # 18.2.2
 
 ## Fixes
