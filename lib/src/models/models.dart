@@ -406,16 +406,19 @@ abstract class AbstractControl<T> {
   /// When [updateParent] is false, mark only this control. When true or not
   /// supplied, marks all direct ancestors. Default is true.
   ///
-  /// When [emitEvent] is true or not supplied (the default), [valueChanges]
-  /// and [statusChanged] events are emitted if value or status change.
-  /// Otherwise the control update this values but none of this events are
-  /// emitted.
+  /// When [emitEvent] is true or not supplied (the default), a [statusChanged]
+  /// event is emitted. No [valueChanges] event is emitted on this control
+  /// since its value did not change.
   void markAsEnabled({bool updateParent = true, bool emitEvent = true}) {
     if (enabled) {
       return;
     }
     _status = ControlStatus.valid;
-    updateValueAndValidity(updateParent: updateParent, emitEvent: emitEvent);
+    _updateValueAndValidity(
+      updateParent: updateParent,
+      emitEvent: emitEvent,
+      emitValueEvent: false,
+    );
   }
 
   /// Disables the control.
@@ -688,6 +691,14 @@ abstract class AbstractControl<T> {
     bool updateParent = true,
     bool emitEvent = true,
   }) {
+    _updateValueAndValidity(updateParent: updateParent, emitEvent: emitEvent);
+  }
+
+  void _updateValueAndValidity({
+    bool updateParent = true,
+    bool emitEvent = true,
+    bool emitValueEvent = true,
+  }) {
     _setInitialStatus();
     _updateValue();
     if (enabled) {
@@ -700,7 +711,9 @@ abstract class AbstractControl<T> {
     }
 
     if (emitEvent) {
-      _valueChanges.add(value);
+      if (emitValueEvent) {
+        _valueChanges.add(value);
+      }
       _statusChanges.add(_status);
     }
 

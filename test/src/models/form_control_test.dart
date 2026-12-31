@@ -553,4 +553,54 @@ void main() {
       expect(control.defaultValue, null);
     });
   });
+
+  group('FormControl markAsEnabled valueChanges', () {
+    test('markAsDisabled and markAsEnabled emit statusChanged without valueChanges', () async {
+      // Given: a control with a value
+      final control = FormControl<String>(value: 'initial');
+      final values = <String?>[];
+      final statuses = <ControlStatus>[];
+
+      final valueSub = control.valueChanges.listen(values.add);
+      final statusSub = control.statusChanged.listen(statuses.add);
+      addTearDown(() async {
+        await valueSub.cancel();
+        await statusSub.cancel();
+      });
+
+      // When: disable and re-enable the control
+      control.markAsDisabled();
+      control.markAsEnabled();
+      await pumpEventQueue();
+
+      // Then: status changes emit, value changes do not
+      expect(statuses, [ControlStatus.disabled, ControlStatus.valid]);
+      expect(values, isEmpty);
+    });
+
+    test('markAsEnabled on child does not emit child valueChanges but notifies parent', () async {
+      // Given: a form group with a disabled child control
+      final child = FormControl<String>(value: 'initial', disabled: true);
+      final form = FormGroup({'field': child});
+      final childValues = <String?>[];
+      final formValues = <Map<String, Object?>?>[];
+
+      final childSub = child.valueChanges.listen(childValues.add);
+      final formSub = form.valueChanges.listen(formValues.add);
+      addTearDown(() async {
+        await childSub.cancel();
+        await formSub.cancel();
+      });
+
+      // When: enable the child control
+      child.markAsEnabled();
+      await pumpEventQueue();
+
+      // Then: child does not emit valueChanges, parent emits updated map
+      expect(childValues, isEmpty);
+      expect(formValues, [
+        {'field': 'initial'},
+      ]);
+    });
+  });
 }
