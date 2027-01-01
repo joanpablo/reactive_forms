@@ -93,5 +93,109 @@ void main() {
         expect(submitButton.enabled, true);
       },
     );
+
+    testWidgets(
+      'Rebuilds with form.enabled false when non-empty form is disabled',
+      (WidgetTester tester) async {
+        // Given: a valid non-empty form
+        final form = FormGroup({
+          'name': FormControl<String>(value: 'Reactive Forms'),
+        });
+        bool? enabledInBuilder;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: ReactiveForm(
+                formGroup: form,
+                child: ReactiveFormConsumer(
+                  builder: (context, form, child) {
+                    enabledInBuilder = form.enabled;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(enabledInBuilder, true);
+
+        // When: disable the form
+        form.markAsDisabled();
+        await tester.pump();
+
+        // Then: builder rebuilds with form.enabled == false
+        expect(enabledInBuilder, false);
+      },
+    );
+
+    testWidgets(
+      'Rebuilds with form.enabled false when empty form is disabled',
+      (WidgetTester tester) async {
+        // Given: an empty form
+        final form = FormGroup({});
+        bool? enabledInBuilder;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: ReactiveForm(
+                formGroup: form,
+                child: ReactiveFormConsumer(
+                  builder: (context, form, child) {
+                    enabledInBuilder = form.enabled;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(enabledInBuilder, true);
+
+        // When: disable the form
+        form.markAsDisabled();
+        await tester.pump();
+
+        // Then: builder rebuilds with form.enabled == false
+        expect(enabledInBuilder, false);
+      },
+    );
+
+    testWidgets(
+      'Rebuilds with form.enabled false when form with empty nested group is disabled',
+      (WidgetTester tester) async {
+        // Given: a form containing an empty nested FormGroup
+        final form = FormGroup({
+          'name': FormControl<String>(value: 'Reactive Forms'),
+          'nested': FormGroup({}),
+        });
+        bool? enabledInBuilder;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: ReactiveForm(
+                formGroup: form,
+                child: ReactiveFormConsumer(
+                  builder: (context, form, child) {
+                    enabledInBuilder = form.enabled;
+                    return const SizedBox.shrink();
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(enabledInBuilder, true);
+
+        // When: disable the form
+        form.markAsDisabled();
+        await tester.pump();
+
+        // Then: builder rebuilds with form.enabled == false
+        expect(enabledInBuilder, false);
+      },
+    );
   });
 }

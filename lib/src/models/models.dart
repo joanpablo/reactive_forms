@@ -1303,13 +1303,24 @@ abstract class FormControlCollection<T> extends AbstractControl<T> {
   /// emitted.
   @override
   void markAsDisabled({bool updateParent = true, bool emitEvent = true}) {
+    if (disabled) {
+      return;
+    }
+
     forEachChild((control) {
       control.markAsDisabled(updateParent: false, emitEvent: emitEvent);
     });
 
     _errors.clear();
+    _status = ControlStatus.disabled;
+    _updateValue();
 
-    updateValueAndValidity(updateParent: updateParent, emitEvent: emitEvent);
+    if (emitEvent) {
+      _valueChanges.add(value);
+      _statusChanges.add(_status);
+    }
+
+    _updateAncestors(updateParent);
   }
 }
 
@@ -1875,41 +1886,6 @@ class FormArray<T> extends FormControlCollection<List<T?>> {
     }
 
     return values;
-  }
-
-  /// Disables the control.
-  ///
-  /// This means the control is exempt from validation checks and excluded
-  /// from the aggregate value of any parent. Its status is `DISABLED`.
-  ///
-  /// If the control has children, all children are also disabled.
-  ///
-  /// When [updateParent] is true or not supplied (the default) each change
-  /// affects this control and its parent, otherwise only affects to this
-  /// control.
-  ///
-  /// When [emitEvent] is true or not supplied (the default), both the
-  /// *statusChanges* and *valueChanges* emit events with the latest status
-  /// and value when the control is reset. When false, no events are emitted.
-  @override
-  void markAsDisabled({bool updateParent = true, bool emitEvent = true}) {
-    if (disabled) {
-      return;
-    }
-
-    for (final control in _controls) {
-      control.markAsDisabled(updateParent: false, emitEvent: emitEvent);
-    }
-
-    _status = ControlStatus.disabled;
-    _updateValue();
-
-    if (emitEvent) {
-      _valueChanges.add(value);
-      _statusChanges.add(_status);
-    }
-
-    _updateAncestors(updateParent);
   }
 
   /// Insert a [control] at the given [index] position.

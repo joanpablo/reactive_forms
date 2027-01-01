@@ -1,3 +1,10 @@
+# Unreleased
+
+## Fixes
+
+- Fixed `FormControl.markAsEnabled()` emitting spurious `valueChanges` events when the control's value did not change (#499).
+- Fixed `FormGroup.markAsDisabled()` failing to disable empty and nested-empty `FormGroup`s (and unified `markAsDisabled()` in `FormControlCollection` so `FormArray` also clears errors on disable) (#502).
+
 # 19.0.0
 
 ## Breaking Changes

@@ -991,5 +991,61 @@ void main() {
       // Then: the status of the Form Group is PENDING as well.
       expect(form.pending, true);
     });
+
+    test('Initialize empty disabled form group', () {
+      // Given: an empty disabled form group
+      final form = FormGroup({}, disabled: true);
+
+      // Then: form is disabled
+      expect(form.disabled, true);
+      expect(form.enabled, false);
+    });
+
+    test('Disable and re-enable empty form group', () async {
+      // Given: an empty form group
+      final form = FormGroup({});
+      final statuses = <ControlStatus>[];
+      final sub = form.statusChanged.listen(statuses.add);
+      addTearDown(sub.cancel);
+
+      // When: disable the form group
+      form.markAsDisabled();
+      expect(form.disabled, true);
+      expect(form.enabled, false);
+
+      // And: re-enable the form group
+      form.markAsEnabled();
+      expect(form.enabled, true);
+      expect(form.disabled, false);
+
+      await pumpEventQueue();
+      expect(statuses, [ControlStatus.disabled, ControlStatus.valid]);
+    });
+
+    test('Disable and re-enable form group with empty nested group', () {
+      // Given: a form group containing an empty nested FormGroup
+      final form = FormGroup({
+        'name': FormControl<String>(value: 'Reactive Forms'),
+        'nested': FormGroup({}),
+      });
+
+      // When: disable the form group
+      form.markAsDisabled();
+
+      // Then: parent and nested group are disabled
+      expect(form.disabled, true);
+      expect(form.enabled, false);
+      expect(form.control('name').disabled, true);
+      expect(form.control('nested').disabled, true);
+
+      // When: re-enable the form group
+      form.markAsEnabled();
+
+      // Then: parent and nested group are enabled
+      expect(form.enabled, true);
+      expect(form.disabled, false);
+      expect(form.control('name').enabled, true);
+      expect(form.control('nested').enabled, true);
+    });
   });
 }
