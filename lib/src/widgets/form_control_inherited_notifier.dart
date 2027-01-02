@@ -19,6 +19,7 @@ class FormControlInheritedStreamer extends InheritedStreamer<dynamic> {
     Key? key,
     required this.control,
     required Stream<dynamic> stream,
+    bool Function(dynamic event)? shouldNotify,
     required Widget child,
-  }) : super(stream, child, key: key);
+  }) : super(stream, child, key: key, shouldNotify: shouldNotify);
 }

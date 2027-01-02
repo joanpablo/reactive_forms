@@ -7,10 +7,15 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 abstract class InheritedStreamer<T> extends InheritedWidget {
-  const InheritedStreamer(this.stream, Widget child, {super.key})
-    : super(child: child);
+  const InheritedStreamer(
+    this.stream,
+    Widget child, {
+    super.key,
+    this.shouldNotify,
+  }) : super(child: child);
 
   final Stream<T> stream;
+  final bool Function(T event)? shouldNotify;
 
   @override
   bool updateShouldNotify(InheritedStreamer<T> oldWidget) {
@@ -52,8 +57,10 @@ class InheritedNotifierElement<T> extends InheritedElement {
   }
 
   void _handleUpdate(T status) {
-    _dirty = true;
-    markNeedsBuild();
+    if (widget.shouldNotify?.call(status) ?? true) {
+      _dirty = true;
+      markNeedsBuild();
+    }
   }
 
   @override

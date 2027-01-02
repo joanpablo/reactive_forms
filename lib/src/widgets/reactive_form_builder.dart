@@ -39,6 +39,11 @@ class ReactiveFormBuilder<T> extends StatefulWidget {
   /// The widget below this widget in the tree.
   final Widget? child;
 
+  /// Optional predicate that decides which [ControlEvent]s notify dependents.
+  ///
+  /// Defaults to rebuilding on [StatusChangeEvent] and [PristineChangeEvent].
+  final ControlEventFilter<Map<String, Object?>>? rebuildWhen;
+
   /// Creates and instance of [ReactiveFormBuilder].
   ///
   /// The [form] and [builder] arguments must not be null.
@@ -82,6 +87,7 @@ class ReactiveFormBuilder<T> extends StatefulWidget {
     required this.builder,
     this.canPop,
     this.onPopInvokedWithResult,
+    this.rebuildWhen,
     this.child,
   });
 
@@ -104,6 +110,7 @@ class ReactiveFormBuilderState extends State<ReactiveFormBuilder> {
       formGroup: _form,
       canPop: widget.canPop,
       onPopInvokedWithResult: widget.onPopInvokedWithResult,
+      rebuildWhen: widget.rebuildWhen,
       child: widget.builder(context, _form, widget.child),
     );
   }

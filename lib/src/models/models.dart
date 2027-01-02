@@ -22,9 +22,7 @@ const _controlNameDelimiter = '.';
 ///
 /// It shouldn't be instantiated directly.
 abstract class AbstractControl<T> {
-  final _statusChanges = StreamController<ControlStatus>.broadcast();
-  final _valueChanges = StreamController<T?>.broadcast();
-  final _touchChanges = StreamController<bool>.broadcast();
+  final _events = StreamController<ControlEvent<T>>.broadcast();
   final List<Validator<dynamic>> _validators = <Validator<dynamic>>[];
   final List<AsyncValidator<dynamic>> _asyncValidators =
       <AsyncValidator<dynamic>>[];
@@ -214,15 +212,44 @@ abstract class AbstractControl<T> {
   /// or empty [Map] if there are no errors.
   Map<String, dynamic> get errors => _errorsView;
 
+  /// A unified [Stream] of all events emitted by this control.
+  Stream<ControlEvent<T>> get events => _events.stream;
+
+  /// Emits an [event] on [events].
+  @protected
+  void addEvent(ControlEvent<T> event) => _events.add(event);
+
   /// A [Stream] that emits the status every time it changes.
-  Stream<ControlStatus> get statusChanged => _statusChanges.stream;
+  @Deprecated(
+    'Use events.whereEvent<StatusChangeEvent>() instead. Will be removed in a future major version.',
+  )
+  late final Stream<ControlStatus> statusChanged = _events.stream
+      .where(
+        (event) =>
+            event is StatusChangeEvent<T> ||
+            (event is PristineChangeEvent<T> && !event.pristine),
+      )
+      .map(
+        (event) => switch (event) {
+          StatusChangeEvent<T>(:final status) => status,
+          _ => status,
+        },
+      );
 
   /// A [Stream] that emits the value of the control every time it changes.
-  Stream<T?> get valueChanges => _valueChanges.stream;
+  @Deprecated(
+    'Use events.values instead. Will be removed in a future major version.',
+  )
+  late final Stream<T?> valueChanges = _events.stream.values;
 
   /// A [Stream] that emits an event every time the control
   /// is touched or untouched.
-  Stream<bool> get touchChanges => _touchChanges.stream;
+  @Deprecated(
+    'Use events.whereEvent<TouchedChangeEvent>() instead. Will be removed in a future major version.',
+  )
+  late final Stream<bool> touchChanges = _events.stream
+      .whereEvent<TouchedChangeEvent<dynamic>>()
+      .map((event) => event.touched);
 
   /// A control is valid when its [status] is ControlStatus.valid.
   bool get valid => status == ControlStatus.valid;
@@ -315,10 +342,11 @@ abstract class AbstractControl<T> {
   /// *statusChanges* emit event with the latest status when the control is
   /// mark dirty. When false, no events are emitted.
   void markAsDirty({bool updateParent = true, bool emitEvent = true}) {
+    final wasPristine = _pristine;
     _pristine = false;
 
-    if (emitEvent) {
-      _statusChanges.add(_status);
+    if (emitEvent && wasPristine) {
+      addEvent(PristineChangeEvent<T>(this, false));
     }
 
     if (updateParent) {
@@ -333,13 +361,21 @@ abstract class AbstractControl<T> {
   ///
   /// When [updateParent] is false, mark only this control. When true or not
   /// supplied, marks all direct ancestors. Default is true.
-  void markAsPristine({bool updateParent = true}) {
+  void markAsPristine({bool updateParent = true, bool emitEvent = true}) {
+    final wasDirty = !_pristine;
     _pristine = true;
 
-    forEachChild((control) => control.markAsPristine(updateParent: false));
+    forEachChild(
+      (control) =>
+          control.markAsPristine(updateParent: false, emitEvent: emitEvent),
+    );
+
+    if (emitEvent && wasDirty) {
+      addEvent(PristineChangeEvent<T>(this, true));
+    }
 
     if (updateParent) {
-      parent?.updatePristine(updateParent: updateParent);
+      parent?.updatePristine(updateParent: updateParent, emitEvent: emitEvent);
     }
   }
 
@@ -355,11 +391,11 @@ abstract class AbstractControl<T> {
       _touched = true;
 
       if (emitEvent) {
-        _touchChanges.add(_touched);
+        addEvent(TouchedChangeEvent<T>(this, _touched));
       }
 
       if (updateParent) {
-        parent?.markAsTouched(updateParent: updateParent, emitEvent: false);
+        parent?.markAsTouched(updateParent: updateParent, emitEvent: emitEvent);
       }
     }
   }
@@ -374,7 +410,10 @@ abstract class AbstractControl<T> {
   /// event is emitted.
   void markAllAsTouched({bool updateParent = true, bool emitEvent = true}) {
     markAsTouched(updateParent: updateParent, emitEvent: emitEvent);
-    forEachChild((control) => control.markAllAsTouched(updateParent: false));
+    forEachChild(
+      (control) =>
+          control.markAllAsTouched(updateParent: false, emitEvent: emitEvent),
+    );
   }
 
   /// Marks the control as untouched.
@@ -387,14 +426,17 @@ abstract class AbstractControl<T> {
   void markAsUntouched({bool updateParent = true, bool emitEvent = true}) {
     if (_touched) {
       _touched = false;
-      forEachChild((control) => control.markAsUntouched(updateParent: false));
+      forEachChild(
+        (control) =>
+            control.markAsUntouched(updateParent: false, emitEvent: emitEvent),
+      );
 
       if (emitEvent) {
-        _touchChanges.add(_touched);
+        addEvent(TouchedChangeEvent<T>(this, _touched));
       }
 
       if (updateParent) {
-        parent?.updateTouched(updateParent: updateParent);
+        parent?.updateTouched(updateParent: updateParent, emitEvent: emitEvent);
       }
     }
   }
@@ -441,7 +483,7 @@ abstract class AbstractControl<T> {
     _errors.clear();
     _status = ControlStatus.disabled;
     if (emitEvent) {
-      _statusChanges.add(_status);
+      addEvent(StatusChangeEvent<T>(this, _status));
     }
     _updateAncestors(updateParent);
   }
@@ -460,7 +502,7 @@ abstract class AbstractControl<T> {
     _status = ControlStatus.pending;
 
     if (emitEvent) {
-      _statusChanges.add(_status);
+      addEvent(StatusChangeEvent<T>(this, _status));
     }
 
     if (updateParent) {
@@ -470,8 +512,7 @@ abstract class AbstractControl<T> {
 
   /// Disposes the control
   void dispose() {
-    _statusChanges.close();
-    _valueChanges.close();
+    _events.close();
     _asyncValidationSubscription?.cancel();
     _debounceTimer?.cancel();
   }
@@ -570,8 +611,8 @@ abstract class AbstractControl<T> {
     bool removeFocus = false,
     bool? disabled,
   }) {
-    markAsPristine(updateParent: updateParent);
-    markAsUntouched(updateParent: updateParent);
+    markAsPristine(updateParent: updateParent, emitEvent: emitEvent);
+    markAsUntouched(updateParent: updateParent, emitEvent: emitEvent);
 
     updateValue(value, updateParent: updateParent, emitEvent: emitEvent);
 
@@ -587,6 +628,10 @@ abstract class AbstractControl<T> {
 
     if (removeFocus) {
       unfocus(touched: false);
+    }
+
+    if (emitEvent) {
+      addEvent(ResetEvent<T>(this, this.value));
     }
   }
 
@@ -647,7 +692,7 @@ abstract class AbstractControl<T> {
 
   void _updateControlsErrors() {
     _status = _calculateStatus();
-    _statusChanges.add(_status);
+    addEvent(StatusChangeEvent<T>(this, _status));
 
     parent?._updateControlsErrors();
   }
@@ -712,9 +757,9 @@ abstract class AbstractControl<T> {
 
     if (emitEvent) {
       if (emitValueEvent) {
-        _valueChanges.add(value);
+        addEvent(ValueChangeEvent<T>(this, value));
       }
-      _statusChanges.add(_status);
+      addEvent(StatusChangeEvent<T>(this, _status));
     }
 
     _updateAncestors(updateParent);
@@ -821,20 +866,30 @@ abstract class AbstractControl<T> {
   void focus();
 
   @protected
-  void updateTouched({bool updateParent = true}) {
+  void updateTouched({bool updateParent = true, bool emitEvent = true}) {
+    final previousTouched = _touched;
     _touched = _anyControlsTouched();
 
+    if (emitEvent && previousTouched != _touched) {
+      addEvent(TouchedChangeEvent<T>(this, _touched));
+    }
+
     if (updateParent) {
-      parent?.updateTouched(updateParent: updateParent);
+      parent?.updateTouched(updateParent: updateParent, emitEvent: emitEvent);
     }
   }
 
   @protected
-  void updatePristine({bool updateParent = true}) {
+  void updatePristine({bool updateParent = true, bool emitEvent = true}) {
+    final previousPristine = _pristine;
     _pristine = !_anyControlsDirty();
 
+    if (emitEvent && previousPristine != _pristine) {
+      addEvent(PristineChangeEvent<T>(this, _pristine));
+    }
+
     if (updateParent) {
-      parent?.updatePristine(updateParent: updateParent);
+      parent?.updatePristine(updateParent: updateParent, emitEvent: emitEvent);
     }
   }
 
@@ -858,7 +913,6 @@ abstract class AbstractControl<T> {
 /// Tracks the value and validation status of an individual form control.
 class FormControl<T> extends AbstractControl<T> {
   T? _defaultValue;
-  final _focusChanges = StreamController<bool>.broadcast();
   FocusController? _focusController;
   bool _hasFocus = false;
 
@@ -955,16 +1009,14 @@ class FormControl<T> extends AbstractControl<T> {
   /// See also [hasFocus].
   FocusController? get focusController => _focusController;
 
-  /// Disposes the control
-  @override
-  void dispose() {
-    _focusChanges.close();
-    super.dispose();
-  }
-
-  /// A [ChangeNotifier] that emits an event every time the focus status of
+  /// A [Stream] that emits an event every time the focus status of
   /// the control changes.
-  Stream<bool> get focusChanges => _focusChanges.stream;
+  @Deprecated(
+    'Use events.whereEvent<FocusChangeEvent>() instead. Will be removed in a future major version.',
+  )
+  late final Stream<bool> focusChanges = events
+      .whereEvent<FocusChangeEvent<dynamic>>()
+      .map((event) => event.hasFocus);
 
   /// Remove focus on a ReactiveFormField widget without the interaction
   /// of the user.
@@ -1041,7 +1093,7 @@ class FormControl<T> extends AbstractControl<T> {
 
   void _updateFocusState(bool value, {bool notifyFocusController = true}) {
     _hasFocus = value;
-    _focusChanges.add(_hasFocus);
+    addEvent(FocusChangeEvent<T>(this, _hasFocus));
 
     if (notifyFocusController) {
       _focusController?.onControlFocusChanged(_hasFocus);
@@ -1207,9 +1259,6 @@ abstract class FormControlCollection<T> extends AbstractControl<T> {
     super.disabled,
   });
 
-  final _collectionChanges =
-      StreamController<List<AbstractControl<Object?>>>.broadcast();
-
   /// Retrieves a child control given the control's [name] or path.
   ///
   /// The [name] is a dot-delimited string that define the path to the
@@ -1230,20 +1279,25 @@ abstract class FormControlCollection<T> extends AbstractControl<T> {
   T get rawValue;
 
   /// Emits when a control is added or removed from collection.
-  Stream<List<AbstractControl<Object?>>> get collectionChanges =>
-      _collectionChanges.stream;
+  @Deprecated(
+    'Use events.whereEvent<CollectionChangeEvent>() instead. Will be removed in a future major version.',
+  )
+  late final Stream<List<AbstractControl<Object?>>> collectionChanges = events
+      .whereEvent<CollectionChangeEvent<dynamic>>()
+      .map((event) => event.controls);
 
   /// Close stream that emit collection change events
-  void closeCollectionEvents() {
-    _collectionChanges.close();
-  }
+  @Deprecated(
+    'Collection events are closed by dispose(). Will be removed in a future major version.',
+  )
+  void closeCollectionEvents() {}
 
   /// Notify to listeners that the collection changed.
   ///
   /// This is for internal use only.
   @protected
   void emitsCollectionChanged(List<AbstractControl<Object?>> controls) {
-    _collectionChanges.add(List.unmodifiable(controls));
+    addEvent(CollectionChangeEvent<T>(this, List.unmodifiable(controls)));
   }
 
   /// Walks the [path] to find the matching control.
@@ -1316,8 +1370,8 @@ abstract class FormControlCollection<T> extends AbstractControl<T> {
     _updateValue();
 
     if (emitEvent) {
-      _valueChanges.add(value);
-      _statusChanges.add(_status);
+      addEvent(ValueChangeEvent<T>(this, value));
+      addEvent(StatusChangeEvent<T>(this, _status));
     }
 
     _updateAncestors(updateParent);
@@ -1529,7 +1583,6 @@ class FormGroup extends FormControlCollection<Map<String, Object?>> {
       control.parent = null;
       control.dispose();
     });
-    closeCollectionEvents();
     super.dispose();
   }
 
@@ -1705,6 +1758,7 @@ class FormGroup extends FormControlCollection<Map<String, Object?>> {
       });
       updatePristine();
       updateValueAndValidity();
+      addEvent(ResetEvent<Map<String, Object?>>(this, value));
     }
   }
 
@@ -2133,7 +2187,6 @@ class FormArray<T> extends FormControlCollection<List<T?>> {
       control.parent = null;
       control.dispose();
     });
-    closeCollectionEvents();
     super.dispose();
   }
 
@@ -2340,6 +2393,7 @@ class FormArray<T> extends FormControlCollection<List<T?>> {
 
       updatePristine();
       updateValueAndValidity();
+      addEvent(ResetEvent<List<T?>>(this, value));
     }
   }
 

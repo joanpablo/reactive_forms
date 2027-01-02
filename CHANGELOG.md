@@ -1,3 +1,19 @@
+# Unreleased
+
+## Features
+
+- Added unified typed `ControlEvent<T>` sealed hierarchy (`ValueChangeEvent`, `StatusChangeEvent`, `TouchedChangeEvent`, `PristineChangeEvent`, `ResetEvent`, `FocusChangeEvent`, `CollectionChangeEvent`) and `AbstractControl.events` stream backed by a single `StreamController`.
+- Added `ControlEventStreamExtension` with `whereEvent<E>()` and `values` for concise typed filtering of `control.events`.
+- Added `ReactiveEventBuilder<T>` (with `rebuildWhen` filter and `.value` / `.status` constructors).
+- Added optional `rebuildWhen` event filters to `ReactiveForm`, `ReactiveFormBuilder`, `ReactiveFormArray`, `ReactiveFormField`, and `ReactiveFocusableFormField`.
+- `markAsDirty()` now emits only `PristineChangeEvent(false)` on `events` (only on pristine → dirty transitions), `markAsPristine()` emits `PristineChangeEvent(true)`, `reset()` / `resetState()` emit `ResetEvent`, and parent `FormGroup` / `FormArray` emit `TouchedChangeEvent` / `PristineChangeEvent` when child changes flip their state.
+- `ControlValueAccessor` now subscribes via `control.events.values` and emits `PristineChangeEvent(false)` when user input dirties a control.
+
+## Deprecations
+
+- Deprecated `AbstractControl.statusChanged`, `valueChanges`, `touchChanges`, `FormControl.focusChanges`, `FormControlCollection.collectionChanges`, and `FormControlCollection.closeCollectionEvents()` in favor of `AbstractControl.events`. Legacy streams remain cached filtered views (`statusChanged` also forwards `PristineChangeEvent(false)` for backwards compatibility).
+- Deprecated `ReactiveValueListenableBuilder` and `ReactiveStatusListenableBuilder` in favor of `ReactiveEventBuilder.value` and `ReactiveEventBuilder.status`.
+
 # 19.0.1
 
 ## Fixes

@@ -52,7 +52,7 @@ abstract class ControlValueAccessor<ModelDataType, ViewDataType> {
 
     final modelValue = viewToModelValue(viewValue);
     if (_control?.value != modelValue) {
-      _control?.markAsDirty(emitEvent: false);
+      _control?.markAsDirty();
       _control?.updateValue(modelValue);
     } else {
       _viewToModelChange = false;
@@ -70,7 +70,7 @@ abstract class ControlValueAccessor<ModelDataType, ViewDataType> {
     ChangeFunction<ViewDataType>? onChange,
   }) {
     _control = control;
-    _onChangeSubscription = _control!.valueChanges.listen(_updateView);
+    _onChangeSubscription = _control!.events.values.listen(_updateView);
 
     _onChange = onChange;
   }

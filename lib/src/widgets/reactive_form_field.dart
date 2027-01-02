@@ -56,6 +56,12 @@ class ReactiveFormField<ModelDataType, ViewDataType> extends StatefulWidget {
   /// focus.
   final FocusNode? focusNode;
 
+  /// Optional predicate that decides which [ControlEvent]s trigger a rebuild.
+  ///
+  /// Defaults to rebuilding on [StatusChangeEvent], [TouchedChangeEvent], and
+  /// [PristineChangeEvent].
+  final ControlEventFilter<ModelDataType>? rebuildWhen;
+
   /// Creates an instance of the [ReactiveFormField].
   ///
   /// Must provide a [forControlName] or a [formControl] but not both
@@ -70,6 +76,7 @@ class ReactiveFormField<ModelDataType, ViewDataType> extends StatefulWidget {
     this.showErrors,
     this.validationMessages,
     this.focusNode,
+    this.rebuildWhen,
     required this._builder,
   }) : assert(
          (formControlName != null && formControl == null) ||
@@ -87,8 +94,7 @@ class ReactiveFormFieldState<ModelDataType, ViewDataType>
     extends State<ReactiveFormField<ModelDataType, ViewDataType>> {
   /// The [FormControl] that is bound to this state.
   late FormControl<ModelDataType> control;
-  late StreamSubscription<ControlStatus> _statusChangesSubscription;
-  late StreamSubscription<bool> _touchChangesSubscription;
+  late StreamSubscription<ControlEvent<ModelDataType>> _eventsSubscription;
   late ControlValueAccessor<ModelDataType, ViewDataType> _valueAccessor;
 
   /// Gets the value of the [FormControl] given by the [valueAccessor].
@@ -186,20 +192,14 @@ class ReactiveFormFieldState<ModelDataType, ViewDataType>
   @protected
   @mustCallSuper
   void subscribeControl() {
-    _statusChangesSubscription = control.statusChanged.listen(
-      _onControlStatusChanged,
-    );
-    _touchChangesSubscription = control.touchChanges.listen(
-      _onControlTouchChanged,
-    );
+    _eventsSubscription = control.events.listen(_onControlEvent);
     _subscribeValueAccessor();
   }
 
   @protected
   @mustCallSuper
   void unsubscribeControl() {
-    _statusChangesSubscription.cancel();
-    _touchChangesSubscription.cancel();
+    _eventsSubscription.cancel();
     valueAccessor.dispose();
   }
 
@@ -228,12 +228,15 @@ class ReactiveFormFieldState<ModelDataType, ViewDataType>
     }
   }
 
-  void _onControlStatusChanged(ControlStatus status) {
-    setState(() {});
-  }
-
-  void _onControlTouchChanged(bool touched) {
-    setState(() {});
+  void _onControlEvent(ControlEvent<ModelDataType> event) {
+    final shouldRebuild = widget.rebuildWhen != null
+        ? widget.rebuildWhen!(event)
+        : (event is StatusChangeEvent ||
+              event is TouchedChangeEvent ||
+              event is PristineChangeEvent);
+    if (shouldRebuild) {
+      setState(() {});
+    }
   }
 
   ControlValueAccessor<ModelDataType, ViewDataType> _resolveValueAccessor() {

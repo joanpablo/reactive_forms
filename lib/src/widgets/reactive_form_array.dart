@@ -29,6 +29,11 @@ class ReactiveFormArray<T> extends StatefulWidget {
   final Widget? child;
   final ReactiveFormArrayBuilder<T> builder;
 
+  /// Optional predicate that decides which [ControlEvent]s notify dependents.
+  ///
+  /// Defaults to rebuilding only on [CollectionChangeEvent].
+  final ControlEventFilter<List<T?>>? rebuildWhen;
+
   /// Creates an instance of [ReactiveFormArray].
   ///
   /// The [builder] argument is required.
@@ -40,12 +45,16 @@ class ReactiveFormArray<T> extends StatefulWidget {
     required this.builder,
     this.formArrayName,
     this.formArray,
+    this.rebuildWhen,
     this.child,
   }) : assert(
          (formArrayName != null && formArray == null) ||
              (formArrayName == null && formArray != null),
          'Must provide a formArrayName or a formArray, but not both at the same time.',
        );
+
+  static bool _defaultRebuildWhen(ControlEvent<Object?> event) =>
+      event is CollectionChangeEvent;
 
   @override
   ReactiveFormArrayState<T> createState() => ReactiveFormArrayState<T>();
@@ -74,7 +83,11 @@ class ReactiveFormArrayState<T> extends State<ReactiveFormArray<T>> {
   Widget build(BuildContext context) {
     return FormControlInheritedStreamer(
       control: _formArray,
-      stream: _formArray.collectionChanges,
+      stream: _formArray.events,
+      shouldNotify: (event) =>
+          (widget.rebuildWhen ?? ReactiveFormArray._defaultRebuildWhen)(
+            event as ControlEvent<List<T?>>,
+          ),
       child: Builder(
         builder: (context) {
           return widget.builder(

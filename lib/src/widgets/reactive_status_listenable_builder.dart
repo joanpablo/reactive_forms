@@ -11,6 +11,9 @@ import 'package:reactive_forms/reactive_forms.dart';
 /// This widget is just a wrapper around [ValueListenableBuilder]
 /// that listen [AbstractControl.statusChanged]
 ///
+@Deprecated(
+  'Use ReactiveEventBuilder.status instead. Will be removed in a future major version.',
+)
 class ReactiveStatusListenableBuilder extends StatelessWidget {
   /// The name of the control bound to this widgets
   final String? formControlName;
@@ -56,9 +59,10 @@ class ReactiveStatusListenableBuilder extends StatelessWidget {
       control = collection.control(formControlName!);
     }
 
-    return StreamBuilder<ControlStatus>(
-      stream: control.statusChanged,
-      builder: (context, snapshot) => builder(context, control!, child),
+    return ReactiveEventBuilder<Object?>.status(
+      formControl: control,
+      builder: builder,
+      child: child,
     );
   }
 }

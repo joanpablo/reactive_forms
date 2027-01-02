@@ -33,6 +33,11 @@ class ReactiveForm<T> extends StatelessWidget {
   /// popped.
   final ReactiveFormPopInvokedWithResultCallback<T>? onPopInvokedWithResult;
 
+  /// Optional predicate that decides which [ControlEvent]s notify dependents.
+  ///
+  /// Defaults to rebuilding on [StatusChangeEvent] and [PristineChangeEvent].
+  final ControlEventFilter<Map<String, Object?>>? rebuildWhen;
+
   /// Creates and instance of [ReactiveForm].
   ///
   /// The [formGroup] and [child] arguments are required.
@@ -42,7 +47,11 @@ class ReactiveForm<T> extends StatelessWidget {
     required this.child,
     this.canPop,
     this.onPopInvokedWithResult,
+    this.rebuildWhen,
   });
+
+  static bool _defaultRebuildWhen(ControlEvent<Map<String, Object?>> event) =>
+      event is StatusChangeEvent || event is PristineChangeEvent;
 
   /// Returns the nearest model up its widget tree.
   ///
@@ -74,11 +83,13 @@ class ReactiveForm<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return FormControlInheritedStreamer(
       control: formGroup,
-      stream: formGroup.statusChanged,
-      child: StreamBuilder<ControlStatus>(
-        initialData: formGroup.status,
-        stream: formGroup.statusChanged,
-        builder: (context, snapshot) {
+      stream: formGroup.events,
+      shouldNotify: (event) => (rebuildWhen ?? _defaultRebuildWhen)(
+        event as ControlEvent<Map<String, Object?>>,
+      ),
+      child: Builder(
+        builder: (context) {
+          ReactiveForm.of(context);
           return PopScope<T>(
             canPop: canPop?.call(formGroup) ?? true,
             onPopInvokedWithResult: onPopInvokedWithResult != null

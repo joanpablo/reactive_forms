@@ -47,7 +47,8 @@ This is a model-driven approach to handling form inputs and validations, heavily
 - [Bonus Field Widgets](#bonus-field-widgets)
 - [Other Reactive Forms Widgets](#other-reactive-forms-widgets)
 - [Advanced Reactive Field Widgets](#advanced-reactive-field-widgets)
-- [ReactiveValueListenableBuilder for Listening to Value Changes in a FormControl](#reactivevaluelistenablebuilder-to-listen-when-value-changes-in-a-formcontrol)
+- [Listening to Control Events](#listening-to-control-events)
+- [ReactiveEventBuilder for Rebuilding on Control Events](#reactiveeventbuilder-for-rebuilding-on-control-events)
 - [ReactiveForm vs. ReactiveFormBuilder: Which to Choose?](#reactiveform-vs-reactiveformbuilder-which-one)
 - [Reactive Forms + Provider Plugin](#reactive-forms--providerhttpspubdevpackagesprovider-plugin-muscle)
 - [Reactive Forms + Code Generation Plugin](#reactive-forms--code-generationhttpspubdevpackagesreactive_forms_generator-)
@@ -1413,8 +1414,9 @@ Widget build(BuildContext context) {
 - ReactiveFormConsumer
 - ReactiveFormBuilder
 - ReactiveFormArray
-- ReactiveValueListenableBuilder
-- ReactiveStatusListenableBuilder
+- ReactiveEventBuilder
+- ReactiveValueListenableBuilder *(deprecated — use `ReactiveEventBuilder.value`)*
+- ReactiveStatusListenableBuilder *(deprecated — use `ReactiveEventBuilder.status`)*
 
 ## Advanced Reactive Field Widgets
 
@@ -1503,11 +1505,69 @@ Widget build(BuildContext context) {
 
 > As you can see from the above example, the usage of **ReactiveDropdownField** is almost the same as the usage of a common [DropdownButtonFormField](https://api.flutter.dev/flutter/material/DropdownButtonFormField-class.html), except for the additional _formControlName_ and _validationMessages_ properties.
 
-## **ReactiveValueListenableBuilder** to Listen for Value Changes in a **FormControl**
+## Listening to Control Events
 
-If you want to rebuild a widget each time a FormControl value changes, you can use the **ReactiveValueListenableBuilder** widget.
+Every `AbstractControl` (`FormControl`, `FormGroup`, and `FormArray`) exposes a single unified `events` stream that emits typed events from the sealed `ControlEvent<T>` hierarchy:
 
-In the following example, we are listening for changes in _lightIntensity_. We change that value with a **ReactiveSlider** and show the value in a **Text** widget all the time:
+- `ValueChangeEvent<T>` — emitted when the control's value changes.
+- `StatusChangeEvent<T>` — emitted when the control's validation status changes.
+- `TouchedChangeEvent<T>` — emitted when the control's touched state changes (including parent propagation when a child flips the parent's state).
+- `PristineChangeEvent<T>` — emitted when the control's pristine/dirty state changes (including parent propagation).
+- `ResetEvent<T>` — emitted when `reset()` or `resetState()` is called.
+- `FocusChangeEvent<T>` — emitted when a `FormControl`'s focus state changes.
+- `CollectionChangeEvent<T>` — emitted when controls are added to or removed from a `FormGroup` or `FormArray`.
+
+Listen to all events using Dart 3 pattern matching:
+
+```dart
+control.events.listen((event) {
+  switch (event) {
+    case ValueChangeEvent(:final value):
+      print('Value changed: $value');
+    case StatusChangeEvent(:final status):
+      print('Status changed: $status');
+    case TouchedChangeEvent(:final touched):
+      print('Touched changed: $touched');
+    case PristineChangeEvent(:final pristine):
+      print('Pristine changed: $pristine');
+    case ResetEvent(:final value):
+      print('Reset to: $value');
+    case FocusChangeEvent(:final hasFocus):
+      print('Focus changed: $hasFocus');
+    case CollectionChangeEvent(:final controls):
+      print('Controls count: ${controls.length}');
+  }
+});
+```
+
+Listen only to value changes with `.values` — Dart automatically infers `T?` for `FormControl`, `FormGroup`, and `FormArray`:
+
+```dart
+// FormControl<String> -> String?
+email.events.values.listen((value) => print(value));
+
+// FormGroup -> Map<String, Object?>?
+form.events.values.listen((value) => print(value));
+
+// FormArray<int> -> List<int?>?
+array.events.values.listen((value) => print(value));
+```
+
+Filter a specific event type with `whereEvent<E>()`:
+
+```dart
+control.events
+    .whereEvent<StatusChangeEvent<dynamic>>()
+    .listen((event) => print(event.status));
+```
+
+> **Note:** The legacy streams (`valueChanges`, `statusChanged`, `touchChanges`, `focusChanges`, and `collectionChanges`) remain available and backwards-compatible, but are **deprecated** in favor of `events` and will be removed in a future major version.
+
+## ReactiveEventBuilder for Rebuilding on Control Events
+
+If you want to rebuild a widget in response to control events, use **ReactiveEventBuilder**. It subscribes to `control.events` once and supports an optional `rebuildWhen` predicate (defaulting to rebuilding on any event), plus convenient `.value` and `.status` constructors.
+
+In the following example, we listen for value changes in _lightIntensity_ updated by a **ReactiveSlider** and show the value in a **Text** widget:
 
 ```dart
 final form = FormGroup({
@@ -1520,10 +1580,10 @@ Widget build(BuildContext context) {
     formGroup: this.form,
     child: Column(
       children: <Widget>[
-        ReactiveValueListenableBuilder<double>(
+        ReactiveEventBuilder<double>.value(
           formControlName: 'lightIntensity',
-          builder: (context, value, child) {
-            return Text('lights at ${value?.toStringAsFixed(2)}%');
+          builder: (context, control, child) {
+            return Text('lights at ${control.value?.toStringAsFixed(2)}%');
           },
         ),
         ReactiveSlider(
@@ -1531,10 +1591,46 @@ Widget build(BuildContext context) {
           max: 100.0,
         ),
       ],
-    )
+    ),
   );
 }
 ```
+
+You can also listen only to status changes or provide a custom `rebuildWhen` filter:
+
+```dart
+ReactiveEventBuilder<Object?>.status(
+  formControlName: 'email',
+  builder: (context, control, child) {
+    return Text(control.status.name);
+  },
+)
+
+ReactiveEventBuilder<String>(
+  formControlName: 'email',
+  rebuildWhen: (event) =>
+      event is TouchedChangeEvent || event is StatusChangeEvent,
+  builder: (context, control, child) {
+    return Text('${control.touched}: ${control.status.name}');
+  },
+)
+```
+
+`ReactiveForm`, `ReactiveFormBuilder`, `ReactiveFormArray`, `ReactiveFormField`, and `ReactiveFocusableFormField` also accept an optional `rebuildWhen` filter so you can opt into additional events while keeping existing defaults. For example, `ReactiveFormArray` rebuilds only on `CollectionChangeEvent` by default, and you can opt into `TouchedChangeEvent` as well:
+
+```dart
+ReactiveFormArray<String>(
+  formArrayName: 'items',
+  rebuildWhen: (event) =>
+      event is CollectionChangeEvent || event is TouchedChangeEvent,
+  builder: (context, formArray, child) {
+    // Rebuilds when items are added/removed OR when the array (or a child) is touched.
+    return Text('Touched: ${formArray.touched}, items: ${formArray.controls.length}');
+  },
+)
+```
+
+> **Note:** `ReactiveValueListenableBuilder` and `ReactiveStatusListenableBuilder` are **deprecated** in favor of `ReactiveEventBuilder.value` and `ReactiveEventBuilder.status` and will be removed in a future major version.
 
 ## **ReactiveForm** vs. **ReactiveFormBuilder**: Which to Choose?
 

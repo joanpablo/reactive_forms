@@ -20,6 +20,7 @@ class ReactiveFocusableFormField<T, V> extends ReactiveFormField<T, V> {
     super.showErrors,
     super.valueAccessor,
     super.validationMessages,
+    super.rebuildWhen,
     required super.builder,
   });
 

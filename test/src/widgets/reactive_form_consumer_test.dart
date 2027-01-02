@@ -197,5 +197,108 @@ void main() {
         expect(enabledInBuilder, false);
       },
     );
+
+    testWidgets('ReactiveForm rebuilds on PristineChangeEvent by default', (
+      WidgetTester tester,
+    ) async {
+      final form = FormGroup({'name': FormControl<String>()});
+      bool? dirtyInBuilder;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: ReactiveForm(
+              formGroup: form,
+              child: ReactiveFormConsumer(
+                builder: (context, form, child) {
+                  dirtyInBuilder = form.dirty;
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(dirtyInBuilder, false);
+
+      form.markAsDirty();
+      await tester.pump();
+      await tester.pump();
+      expect(dirtyInBuilder, true);
+
+      form.markAsPristine();
+      await tester.pump();
+      await tester.pump();
+      expect(dirtyInBuilder, false);
+    });
+
+    testWidgets(
+      'ReactiveForm and ReactiveFormBuilder support custom rebuildWhen',
+      (WidgetTester tester) async {
+        final form = FormGroup({'name': FormControl<String>()});
+        var formBuilds = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: ReactiveForm(
+                formGroup: form,
+                rebuildWhen: (event) => event is TouchedChangeEvent,
+                child: ReactiveFormConsumer(
+                  builder: (context, fg, child) {
+                    formBuilds++;
+                    return Text('${fg.touched}');
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        expect(formBuilds, 1);
+
+        form.control('name').markAsTouched();
+        await tester.pump();
+        await tester.pump();
+        expect(formBuilds, 2);
+        expect(find.text('true'), findsOneWidget);
+
+        // Status/pristine ignored because rebuildWhen only allows TouchedChangeEvent.
+        form.markAsDirty();
+        await tester.pump();
+        await tester.pump();
+        expect(formBuilds, 2);
+
+        late FormGroup builtForm;
+        var builderBuilds = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Material(
+              child: ReactiveFormBuilder(
+                form: () {
+                  builtForm = FormGroup({'name': FormControl<String>()});
+                  return builtForm;
+                },
+                rebuildWhen: (event) => event is TouchedChangeEvent,
+                builder: (context, fg, child) {
+                  return ReactiveFormConsumer(
+                    builder: (context, innerForm, child) {
+                      builderBuilds++;
+                      return Text('builder:${innerForm.touched}');
+                    },
+                  );
+                },
+              ),
+            ),
+          ),
+        );
+        expect(builderBuilds, 1);
+
+        builtForm.control('name').markAsTouched();
+        await tester.pump();
+        await tester.pump();
+        expect(builderBuilds, 2);
+        expect(find.text('builder:true'), findsOneWidget);
+      },
+    );
   });
 }

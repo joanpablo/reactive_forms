@@ -123,5 +123,83 @@ void main() {
         throwsAssertionError,
       );
     });
+
+    testWidgets('Does not rebuild on touchChanges by default', (
+      WidgetTester tester,
+    ) async {
+      final array = FormArray<String>([FormControl<String>()]);
+      var builds = 0;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ReactiveFormArray<String>(
+            formArray: array,
+            builder: (context, arr, child) {
+              builds++;
+              return Text('${arr.touched}');
+            },
+          ),
+        ),
+      );
+
+      expect(builds, 1);
+
+      array.markAsTouched();
+      await tester.pump();
+      await tester.pump();
+      expect(builds, 1);
+
+      array.add(FormControl<String>());
+      await tester.pump();
+      await tester.pump();
+      expect(builds, 2);
+    });
+
+    testWidgets(
+      'Rebuilds on TouchedChangeEvent when opted in via rebuildWhen',
+      (WidgetTester tester) async {
+        final childControl = FormControl<String>();
+        final array = FormArray<String>([childControl]);
+        var builds = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: ReactiveFormArray<String>(
+              formArray: array,
+              rebuildWhen: (event) =>
+                  event is CollectionChangeEvent || event is TouchedChangeEvent,
+              builder: (context, arr, child) {
+                builds++;
+                return Text('${arr.touched}');
+              },
+            ),
+          ),
+        );
+
+        expect(find.text('false'), findsOneWidget);
+        expect(builds, 1);
+
+        // Touching a child propagates TouchedChangeEvent to the FormArray.
+        childControl.markAsTouched();
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('true'), findsOneWidget);
+        expect(builds, 2);
+
+        // Untouching the array rebuilds back to false.
+        array.markAsUntouched();
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('false'), findsOneWidget);
+        expect(builds, 3);
+
+        // Direct markAsTouched on the array also rebuilds.
+        array.markAsTouched();
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('true'), findsOneWidget);
+        expect(builds, 4);
+      },
+    );
   });
 }

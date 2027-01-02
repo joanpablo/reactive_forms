@@ -5,6 +5,16 @@
 import 'package:flutter/widgets.dart';
 import 'package:reactive_forms/reactive_forms.dart';
 
+/// Predicate used to filter which [ControlEvent]s trigger a widget rebuild.
+typedef ControlEventFilter<T> = bool Function(ControlEvent<T> event);
+
+/// Builder function used by [ReactiveEventBuilder].
+typedef ReactiveEventWidgetBuilder<T> = Widget Function(
+  BuildContext context,
+  AbstractControl<T> control,
+  Widget? child,
+);
+
 /// This is the definition of the builder function used in the widgets
 /// [ReactiveStatusListenableBuilder] and [ReactiveValueListenableBuilder].
 typedef ReactiveListenableWidgetBuilder<T> = Widget Function(

@@ -14,6 +14,9 @@ import 'package:reactive_forms/reactive_forms.dart';
 ///
 /// See [ValueListenableBuilder] documentation for more information
 ///
+@Deprecated(
+  'Use ReactiveEventBuilder.value instead. Will be removed in a future major version.',
+)
 class ReactiveValueListenableBuilder<T> extends StatelessWidget {
   /// The name of the control bound to this widgets.
   final String? formControlName;
@@ -62,9 +65,10 @@ class ReactiveValueListenableBuilder<T> extends StatelessWidget {
       control = collection.control(formControlName!) as AbstractControl<T>;
     }
 
-    return StreamBuilder<T?>(
-      stream: control.valueChanges,
-      builder: (context, snapshot) => builder(context, control!, child),
+    return ReactiveEventBuilder<T>.value(
+      formControl: control,
+      builder: builder,
+      child: child,
     );
   }
 }
